@@ -74,15 +74,22 @@ The app registration / managed identity connected to this repo in the Azure port
 - Role **Storage Blob Data Contributor** on `tfstatejozwik71305`
   (storage account → Access control (IAM) → Add role assignment), to read/write state.
 
-### GitHub repository secrets
+### GitHub variables and secrets
 
-Settings → Secrets and variables → Actions → **Repository secrets**:
+Settings → Secrets and variables → Actions.
 
-| Secret | Value |
+**Variables** tab (IDs aren't sensitive with OIDC):
+
+| Variable | Value |
 |---|---|
 | `AZURE_CLIENT_ID` | client ID of the app registration / managed identity |
 | `AZURE_TENANT_ID` | tenant ID |
 | `AZURE_SUBSCRIPTION_ID` | subscription ID |
+
+**Secrets** tab:
+
+| Secret | Value |
+|---|---|
 | `TF_STATE_RESOURCE_GROUP` | `rg-tf-state` |
 | `TF_STATE_STORAGE_ACCOUNT` | `tfstatejozwik71305` |
 | `TF_STATE_CONTAINER` | name of the state container |

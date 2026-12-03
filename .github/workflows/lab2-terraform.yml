@@ -23,9 +23,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-  ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-  ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+  # IDs aren't sensitive with OIDC, so they're stored as repository *variables*.
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
   ARM_USE_OIDC: "true"      # provider + state backend log in with the federated credential
   ARM_USE_AZUREAD: "true"   # state backend uses Entra ID instead of storage account keys
   TF_IN_AUTOMATION: "true"
@@ -48,7 +49,7 @@ jobs:
         run: |
           missing=0
           for v in ARM_CLIENT_ID ARM_TENANT_ID ARM_SUBSCRIPTION_ID TF_STATE_RESOURCE_GROUP TF_STATE_STORAGE_ACCOUNT TF_STATE_CONTAINER; do
-            if [ -z "${!v}" ]; then echo "::error::$v is empty - check the matching GitHub secret"; missing=1; fi
+            if [ -z "${!v}" ]; then echo "::error::$v is empty - check the matching GitHub variable/secret"; missing=1; fi
           done
           exit $missing
 
