@@ -1,0 +1,82 @@
+name: Lab 2 - Terraform Azure Storage
+
+on:
+  pull_request:
+    paths: ["labs/lab 2/**", ".github/workflows/lab2-terraform.yml"]
+  push:
+    branches: [main]
+    paths: ["labs/lab 2/**", ".github/workflows/lab2-terraform.yml"]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "apply or destroy"
+        type: choice
+        options: [apply, destroy]
+        default: apply
+
+permissions:
+  contents: read
+  id-token: write # lets GitHub issue an OIDC token that Azure trusts (no client secret)
+
+concurrency:
+  group: lab2-terraform
+  cancel-in-progress: false
+
+env:
+  ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+  ARM_USE_OIDC: "true"      # provider + state backend log in with the federated credential
+  ARM_USE_AZUREAD: "true"   # state backend uses Entra ID instead of storage account keys
+  TF_IN_AUTOMATION: "true"
+
+defaults:
+  run:
+    working-directory: "labs/lab 2"
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Format check
+        run: terraform fmt -check -recursive
+
+      - uses: terraform-linters/setup-tflint@v4
+
+      - name: Lint (TFLint)
+        run: |
+          tflint --init
+          tflint --format compact
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # avoids rate limits when downloading the azurerm plugin
+
+      - name: Init
+        run: |
+          terraform init -input=false \
+            -backend-config="resource_group_name=${{ secrets.TF_STATE_RESOURCE_GROUP }}" \
+            -backend-config="storage_account_name=${{ secrets.TF_STATE_STORAGE_ACCOUNT }}" \
+            -backend-config="container_name=${{ secrets.TF_STATE_CONTAINER }}" \
+            -backend-config="key=lab2.terraform.tfstate"
+
+      - name: Validate
+        run: terraform validate
+
+      - name: Plan
+        if: github.event.inputs.action != 'destroy'
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Apply
+        if: github.event_name == 'push' || github.event.inputs.action == 'apply'
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: Show outputs
+        if: github.event_name == 'push' || github.event.inputs.action == 'apply'
+        run: terraform output
+
+      - name: Destroy
+        if: github.event.inputs.action == 'destroy'
+        run: terraform destroy -input=false -auto-approve
