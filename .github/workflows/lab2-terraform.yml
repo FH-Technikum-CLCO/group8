@@ -40,6 +40,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Check required secrets
+        env:
+          TF_STATE_RESOURCE_GROUP: ${{ secrets.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ secrets.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ secrets.TF_STATE_CONTAINER }}
+        run: |
+          missing=0
+          for v in ARM_CLIENT_ID ARM_TENANT_ID ARM_SUBSCRIPTION_ID TF_STATE_RESOURCE_GROUP TF_STATE_STORAGE_ACCOUNT TF_STATE_CONTAINER; do
+            if [ -z "${!v}" ]; then echo "::error::$v is empty - check the matching GitHub secret"; missing=1; fi
+          done
+          exit $missing
+
       - uses: hashicorp/setup-terraform@v4
 
       - name: Format check
