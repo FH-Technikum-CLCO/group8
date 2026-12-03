@@ -92,6 +92,6 @@ Settings → Secrets and variables → Actions.
 |---|---|
 | `TF_STATE_RESOURCE_GROUP` | `rg-tf-state` |
 | `TF_STATE_STORAGE_ACCOUNT` | `tfstatejozwik71305` |
-| `TF_STATE_CONTAINER` | 'cloudcomputertfcontainer' |
+| `TF_STATE_CONTAINER` | `cloudcomputertfcontainer` |
 
 The pipeline's first step fails with a clear message if any of these is missing.
