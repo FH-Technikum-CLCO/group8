@@ -17,8 +17,8 @@ terraform {
   backend "azurerm" {}
 }
 
-# Credentials come from ARM_CLIENT_ID, ARM_CLIENT_SECRET, ARM_TENANT_ID and
-# ARM_SUBSCRIPTION_ID environment variables (locally: `az login` is enough).
+# In the pipeline, credentials come from ARM_CLIENT_ID, ARM_TENANT_ID,
+# ARM_SUBSCRIPTION_ID and ARM_USE_OIDC (federated credential, no secret).
 provider "azurerm" {
   features {}
 }
