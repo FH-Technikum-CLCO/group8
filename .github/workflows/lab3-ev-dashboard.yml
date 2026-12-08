@@ -1,0 +1,136 @@
+name: Lab 3 - EV Charger Dashboard
+
+on:
+  pull_request:
+    paths: ["labs/lab 3/**", ".github/workflows/lab3-ev-dashboard.yml"]
+  push:
+    branches: [main]
+    paths: ["labs/lab 3/**", ".github/workflows/lab3-ev-dashboard.yml"]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "apply or destroy"
+        type: choice
+        options: [apply, destroy]
+        default: apply
+
+permissions:
+  contents: read
+  id-token: write # lets GitHub issue an OIDC token that Azure trusts (no client secret)
+
+concurrency:
+  group: lab3-terraform
+  cancel-in-progress: false
+
+env:
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  ARM_USE_OIDC: "true"
+  ARM_USE_AZUREAD: "true"
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    environment: azure # matches the federated credential (entity: Environment, name: azure)
+    defaults:
+      run:
+        working-directory: "labs/lab 3/infra"
+    outputs:
+      app_name: ${{ steps.out.outputs.app_name }}
+      app_url: ${{ steps.out.outputs.app_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check required secrets
+        env:
+          TF_STATE_RESOURCE_GROUP: ${{ secrets.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ secrets.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ secrets.TF_STATE_CONTAINER }}
+        run: |
+          missing=0
+          for v in ARM_CLIENT_ID ARM_TENANT_ID ARM_SUBSCRIPTION_ID TF_STATE_RESOURCE_GROUP TF_STATE_STORAGE_ACCOUNT TF_STATE_CONTAINER; do
+            if [ -z "${!v}" ]; then echo "::error::$v is empty - check the matching GitHub variable/secret"; missing=1; fi
+          done
+          exit $missing
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false # needed for clean `terraform output -raw`
+
+      - name: Format check
+        run: terraform fmt -check -recursive
+        continue-on-error: true
+
+      - uses: terraform-linters/setup-tflint@v6
+
+      - name: Lint (TFLint)
+        run: |
+          tflint --init
+          tflint --format compact
+        continue-on-error: true # warnings show under Annotations, they don't stop the run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Init
+        # Same remote-state storage as Lab 2, separate key (set in main.tf: lab3-ev-chargers.tfstate)
+        run: |
+          terraform init -input=false \
+            -backend-config="resource_group_name=${{ secrets.TF_STATE_RESOURCE_GROUP }}" \
+            -backend-config="storage_account_name=${{ secrets.TF_STATE_STORAGE_ACCOUNT }}" \
+            -backend-config="container_name=${{ secrets.TF_STATE_CONTAINER }}"
+
+      - name: Validate
+        run: terraform validate
+
+      - name: Plan
+        if: github.event.inputs.action != 'destroy'
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Apply
+        if: github.event_name == 'push' || github.event.inputs.action == 'apply'
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: Outputs
+        id: out
+        if: github.event_name == 'push' || github.event.inputs.action == 'apply'
+        run: |
+          terraform output
+          echo "app_name=$(terraform output -raw web_app_name)" >> "$GITHUB_OUTPUT"
+          echo "app_url=$(terraform output -raw web_app_url)" >> "$GITHUB_OUTPUT"
+
+      - name: Destroy
+        if: github.event.inputs.action == 'destroy'
+        run: terraform destroy -input=false -auto-approve
+
+  deploy:
+    needs: terraform
+    if: github.event_name == 'push' || github.event.inputs.action == 'apply'
+    runs-on: ubuntu-latest
+    environment: azure
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy Flask app to App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ needs.terraform.outputs.app_name }}
+          package: "labs/lab 3/app"
+
+      - name: Smoke test
+        env:
+          APP_URL: ${{ needs.terraform.outputs.app_url }}
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "$APP_URL/health"; then echo; echo "Live: $APP_URL"; exit 0; fi
+            echo "Waiting for app ($i/20)..."; sleep 15
+          done
+          echo "::error::App did not answer on $APP_URL/health"; exit 1
