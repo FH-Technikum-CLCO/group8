@@ -1,6 +1,7 @@
 """Campus EV Charger API (Flask).
 
 Routes (the agreed contract):
+  GET  /                                -> the dashboard page (templates/index.html)
   GET  /api/chargers                    -> list of chargers with status and recent history
   POST /api/chargers/<id>/status        -> {"status": "Available" | "Charging" | "Faulted"}
   GET  /api/simulator                   -> {"paused": bool}
@@ -12,7 +13,7 @@ import logging
 import os
 import threading
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, render_template, request
 
 from .chargers import CHARGERS, STATUSES
 from .store import storage_mode, store_from_env, utc_now
@@ -25,10 +26,18 @@ PAUSED_SETTING = "simulator_paused"
 # fault that someone set between its read and its write. The body stays as agreed.
 EXPECTED_STATUS_HEADER = "X-Expected-Status"
 
+# The dashboard lives beside this package in the deployed folder (labs/lab 3/app/):
+# app/templates/index.html and app/static/dashboard.{js,css}.
+APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 
 def create_app(store=None):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    app = Flask(__name__)
+    app = Flask(
+        __name__,
+        template_folder=os.path.join(APP_DIR, "templates"),
+        static_folder=os.path.join(APP_DIR, "static"),
+    )
     store = store or store_from_env()
     write_lock = threading.Lock()
 
@@ -99,7 +108,7 @@ def create_app(store=None):
 
     @app.get("/")
     def index():
-        return "Campus EV Charger API - see /api/chargers"
+        return render_template("index.html")
 
     @app.get("/health")
     def health():

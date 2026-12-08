@@ -9,7 +9,7 @@ Runs the 5-minute demo script with two separate browser sessions ("Laptop A" and
   3. B still shows Charging until it presses Refresh -> then Faulted.
   4. A clicks "Return to service" -> Available, history shows both changes.
 
-Usage (from labs/lab3, app already running):
+Usage (from labs/lab 3, app already running):
   python dev/demo_test.py                                   # http://127.0.0.1:8000
   python dev/demo_test.py --url https://<app>.azurewebsites.net
   python dev/demo_test.py --headed                          # watch both windows

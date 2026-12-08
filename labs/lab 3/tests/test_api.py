@@ -128,3 +128,14 @@ def test_health_for_deploy_smoke_test(client):
     assert resp.status_code == 200
     assert resp.get_json()["status"] == "ok"
     assert resp.get_json()["auth"] == "memory"
+
+
+def test_dashboard_page_and_assets_served(client):
+    page = client.get("/")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert "Campus EV Charger Dashboard" in html
+    assert 'id="card-template"' in html
+    for asset in ("/static/dashboard.js", "/static/dashboard.css"):
+        assert asset in html
+        assert client.get(asset).status_code == 200

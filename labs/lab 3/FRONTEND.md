@@ -75,26 +75,22 @@ Errors: `400` bad body/status, `404` unknown id, always as `{"error": "message"}
 
 ## Run locally with the real backend
 
-From `labs/lab3/` (with the backend from `lab3-backend-simulator` merged or checked out):
+From `labs/lab 3/`. The backend's `GET /` serves `app/templates/index.html`, and Flask serves
+`app/static/` (see `app/chargers_api/__init__.py`).
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\pip install -r requirements.txt
-.\.venv\Scripts\flask --app "app:create_app()" run --port 8000
+.\.venv\Scripts\pip install -r app\requirements.txt
+cd app
+..\.venv\Scripts\flask --app app run --port 8000
 ```
+
+On macOS/Linux: `.venv/bin/pip install -r app/requirements.txt`, then
+`cd app && ../.venv/bin/flask --app app run --port 8000`. `--app app` loads `app/app.py`, the
+same entry point App Service starts with `gunicorn app:app`.
 
 Open http://127.0.0.1:8000 in two browser windows. Without Azure settings the backend uses
 in-memory storage, so restarting it resets the chargers to their starting states.
-
-> **Needs the `/` route in the backend** (`app/__init__.py`, owned by the backend):
-> ```python
-> from flask import Flask, jsonify, render_template, request
->
-> @app.get("/")
-> def index():
->     return render_template("index.html")
-> ```
-> Until that is merged, `/api/chargers` works but `/` returns 404.
 
 ## Demo test (two laptops, automated)
 
