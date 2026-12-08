@@ -1,16 +1,25 @@
+/* Campus EV Charger Dashboard — dark blue theme */
 :root {
-  --bg: #f5f6f8;
-  --surface: #ffffff;
-  --text: #1c1f24;
-  --muted: #5f6672;
-  --border: #dde1e7;
-  --available: #1d7a46;
-  --available-bg: #e3f4ea;
-  --charging: #1f5fbf;
-  --charging-bg: #e4edfb;
-  --faulted: #b42318;
-  --faulted-bg: #fde8e6;
-  --radius: 12px;
+  color-scheme: dark;
+
+  --bg: #0a1222;
+  --bg-glow: #12244a;
+  --surface: #111c33;
+  --surface-raised: #16233f;
+  --border: #22335a;
+  --text: #e4ecfa;
+  --muted: #8fa1c2;
+  --accent: #5b9dff;
+
+  --available: #4ade9b;
+  --available-bg: rgba(74, 222, 155, 0.12);
+  --charging: #5cc8ff;
+  --charging-bg: rgba(92, 200, 255, 0.13);
+  --faulted: #ff7a7a;
+  --faulted-bg: rgba(255, 122, 122, 0.13);
+
+  --radius: 14px;
+  --shadow: 0 8px 24px rgba(2, 8, 23, 0.45);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -18,10 +27,17 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100vh;
   color: var(--text);
-  line-height: 1.45;
+  line-height: 1.5;
+  background:
+    radial-gradient(1200px 600px at 15% -10%, var(--bg-glow), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, #0f1f40, transparent 55%),
+    var(--bg);
+  background-attachment: fixed;
 }
+
+/* ---------- header ---------- */
 
 .topbar {
   display: flex;
@@ -29,75 +45,145 @@ body {
   gap: 1rem;
   align-items: center;
   justify-content: space-between;
-  padding: 1.5rem 2rem 1rem;
+  padding: 2rem 2rem 1.25rem;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
-h1 { margin: 0; font-size: 1.6rem; }
-.subtitle { margin: 0.2rem 0 0; color: var(--muted); }
+h1 {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+h1::before {
+  content: "⚡";
+  margin-right: 0.45rem;
+  color: var(--accent);
+}
+.subtitle { margin: 0.25rem 0 0; color: var(--muted); }
 .topbar-actions { display: flex; gap: 0.75rem; align-items: center; }
 .muted { color: var(--muted); font-size: 0.9rem; }
 
-main { padding: 0 2rem 2rem; }
+/* ---------- layout ---------- */
+
+main {
+  padding: 0 2rem 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
   gap: 1.25rem;
 }
 
+/* ---------- cards ---------- */
+
 .card {
-  background: var(--surface);
+  position: relative;
+  background: linear-gradient(180deg, var(--surface-raised), var(--surface));
   border: 1px solid var(--border);
-  border-top: 6px solid var(--border);
   border-radius: var(--radius);
-  padding: 1.25rem;
+  padding: 1.35rem 1.35rem 1.1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.7rem;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.2s ease;
 }
-.card[data-status="Available"] { border-top-color: var(--available); }
-.card[data-status="Charging"]  { border-top-color: var(--charging); }
-.card[data-status="Faulted"]   { border-top-color: var(--faulted); }
+.card:hover { transform: translateY(-2px); }
 
-.card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-.card-title { margin: 0; font-size: 1.25rem; }
-
-.badge {
-  font-weight: 700;
-  font-size: 0.95rem;
-  padding: 0.25rem 0.7rem;
-  border-radius: 999px;
+/* thin status-coloured line along the top of each card */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
   background: var(--border);
 }
-.badge[data-status="Available"] { color: var(--available); background: var(--available-bg); }
-.badge[data-status="Charging"]  { color: var(--charging);  background: var(--charging-bg); }
-.badge[data-status="Faulted"]   { color: var(--faulted);   background: var(--faulted-bg); }
+.card[data-status="Available"]::before { background: var(--available); }
+.card[data-status="Charging"]::before  { background: var(--charging); }
+.card[data-status="Faulted"]::before   { background: var(--faulted); }
+.card[data-status="Faulted"] { border-color: rgba(255, 122, 122, 0.45); }
+
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.card-title { margin: 0; font-size: 1.25rem; font-weight: 650; }
+
+/* status badge: text + dot + colour, so it never relies on colour alone */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 650;
+  font-size: 0.9rem;
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+}
+.badge::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.badge[data-status="Available"] { color: var(--available); background: var(--available-bg); border-color: transparent; }
+.badge[data-status="Charging"]  { color: var(--charging);  background: var(--charging-bg);  border-color: transparent; }
+.badge[data-status="Faulted"]   { color: var(--faulted);   background: var(--faulted-bg);   border-color: transparent; }
+.badge[data-status="Charging"]::before { animation: pulse 1.6s ease-in-out infinite; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge[data-status="Charging"]::before { animation: none; }
+  .card { transition: none; }
+  .card:hover { transform: none; }
+}
 
 .last-update { margin: 0; }
+
+/* ---------- buttons ---------- */
 
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 .btn {
   font: inherit;
   font-size: 0.9rem;
-  padding: 0.45rem 0.9rem;
-  border-radius: 8px;
+  font-weight: 550;
+  padding: 0.5rem 0.95rem;
+  border-radius: 9px;
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--surface-raised);
   color: var(--text);
   cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
-.btn:hover:not(:disabled) { border-color: var(--muted); }
-.btn:disabled { opacity: 0.55; cursor: progress; }
-.btn-danger { background: var(--faulted); border-color: var(--faulted); color: #fff; }
-.btn-primary { background: var(--available); border-color: var(--available); color: #fff; }
+.btn:hover:not(:disabled) { border-color: var(--accent); background: #1b2b4d; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn:disabled { opacity: 0.5; cursor: progress; }
+
+.btn-danger { background: #c4363d; border-color: #c4363d; color: #fff; }
+.btn-danger:hover:not(:disabled) { background: #d6424a; border-color: #d6424a; }
+
+.btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #3b76f6; border-color: #3b76f6; }
+
 .btn-ghost { background: transparent; }
 
+/* ---------- history ---------- */
+
 .history-title {
-  margin: 0.4rem 0 0;
-  font-size: 0.8rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 650;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   color: var(--muted);
 }
 .history { list-style: none; margin: 0; padding: 0; font-size: 0.9rem; }
@@ -105,19 +191,27 @@ main { padding: 0 2rem 2rem; }
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.35rem 0;
-  border-bottom: 1px solid var(--border);
+  padding: 0.45rem 0;
+  border-bottom: 1px solid rgba(34, 51, 90, 0.7);
 }
+.history li:first-child { color: var(--text); font-weight: 550; }
+.history li:not(:first-child) { color: #c3cfe4; }
 .history li:last-child { border-bottom: none; }
-.history time { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.history time { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 400; }
+
+/* ---------- messages + footer ---------- */
 
 .message {
   margin-bottom: 1rem;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
   background: var(--faulted-bg);
-  color: var(--faulted);
-  border: 1px solid var(--faulted);
+  color: #ffb3b3;
+  border: 1px solid rgba(255, 122, 122, 0.5);
 }
 
-.footer { padding: 0 2rem 2rem; }
+.footer {
+  padding: 0 2rem 2.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
