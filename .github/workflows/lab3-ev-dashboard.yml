@@ -33,7 +33,6 @@ env:
 jobs:
   terraform:
     runs-on: ubuntu-latest
-    environment: azure # matches the federated credential (entity: Environment, name: azure)
     defaults:
       run:
         working-directory: "labs/lab 3/infra"
@@ -108,7 +107,6 @@ jobs:
     needs: terraform
     if: github.event_name == 'push' || github.event.inputs.action == 'apply'
     runs-on: ubuntu-latest
-    environment: azure
     steps:
       - uses: actions/checkout@v7
 
