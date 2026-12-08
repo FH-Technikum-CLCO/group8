@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus EV Charger Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+  <!-- defer: the script runs after the page is parsed, so every element below exists. -->
+  <script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Campus EV Charger Dashboard</h1>
+      <p class="subtitle">Live status of the campus charging stations</p>
+    </div>
+    <div class="topbar-actions">
+      <span id="loaded-at" class="muted" aria-live="polite"></span>
+      <button id="refresh" type="button" class="btn btn-ghost">Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="message" class="message" role="alert" hidden></div>
+    <section id="chargers" class="grid" aria-label="Chargers" aria-busy="true">
+      <p class="muted">Loading chargers…</p>
+    </section>
+  </main>
+
+  <footer class="footer muted">
+    Every status change is stored as an event; the newest event is the current status.
+  </footer>
+
+  <!-- One card per charger; dashboard.js clones it and fills it with textContent only. -->
+  <template id="card-template">
+    <article class="card">
+      <div class="card-head">
+        <h2 class="card-title"></h2>
+        <span class="badge"></span>
+      </div>
+      <p class="last-update muted"></p>
+      <div class="actions"></div>
+      <h3 class="history-title">Recent changes</h3>
+      <ul class="history"></ul>
+    </article>
+  </template>
+</body>
+</html>

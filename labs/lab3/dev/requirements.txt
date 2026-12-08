@@ -1,0 +1,3 @@
+# Only for the local demo test (dev/demo_test.py); not installed on App Service.
+# After installing, download the browser once:  python -m playwright install chromium
+playwright>=1.49,<2
