@@ -2,8 +2,8 @@ import re
 
 import pytest
 
-from app import create_app
-from app.store import MemoryStore
+from chargers_api import create_app
+from chargers_api.store import MemoryStore
 
 # UTC with milliseconds, e.g. 2026-12-08T11:17:12.071Z
 TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
@@ -121,3 +121,10 @@ def test_pause_resume(client):
     assert client.post("/api/simulator", json={"paused": True}).get_json() == {"paused": True}
     assert client.get("/api/simulator").get_json() == {"paused": True}
     assert client.post("/api/simulator", json={"paused": "yes"}).status_code == 400
+
+
+def test_health_for_deploy_smoke_test(client):
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    assert resp.get_json()["status"] == "ok"
+    assert resp.get_json()["auth"] == "memory"

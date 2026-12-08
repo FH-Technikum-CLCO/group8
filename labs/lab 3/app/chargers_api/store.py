@@ -73,18 +73,23 @@ class MemoryStore:
 
 
 class TableStore:
-    """Azure Table Storage.
+    """Azure Table Storage: one table (TABLE_NAME, set by Terraform).
 
-    Auth: AZURE_STORAGE_CONNECTION_STRING (local, e.g. Azurite) or AZURE_TABLES_ENDPOINT
-    (https://<account>.table.core.windows.net) with the app's managed identity.
+    Charger events use the charger ID as PartitionKey; settings such as the simulator's
+    pause flag live in the SETTINGS_PARTITION, which no charger ID can collide with.
+
+    Auth: TABLE_ENDPOINT (https://<account>.table.core.windows.net/) with the app's managed
+    identity, or AZURE_STORAGE_CONNECTION_STRING (Terraform's fallback, or Azurite locally).
     """
 
-    def __init__(self, service, events_table="ChargerEvents", settings_table="SimulatorSettings"):
+    SETTINGS_PARTITION = "_settings"
+
+    def __init__(self, service, table_name="chargerevents"):
         from azure.core.exceptions import ResourceExistsError
 
         self._exists_error = ResourceExistsError
-        self._events = service.create_table_if_not_exists(events_table)
-        self._settings = service.create_table_if_not_exists(settings_table)
+        self._events = service.create_table_if_not_exists(table_name)
+        self._settings = self._events
 
     def latest_events(self, charger_id, limit):
         entities = self._events.query_entities(
@@ -122,27 +127,39 @@ class TableStore:
         from azure.core.exceptions import ResourceNotFoundError
 
         try:
-            return self._settings.get_entity("settings", name)["Value"]
+            return self._settings.get_entity(self.SETTINGS_PARTITION, name)["Value"]
         except ResourceNotFoundError:
             return default
 
     def set_setting(self, name, value):
-        self._settings.upsert_entity({"PartitionKey": "settings", "RowKey": name, "Value": value})
+        self._settings.upsert_entity(
+            {"PartitionKey": self.SETTINGS_PARTITION, "RowKey": name, "Value": value}
+        )
+
+
+def storage_mode():
+    """Which storage the app uses, for /health: 'connection-string', 'managed-identity' or 'memory'."""
+    if os.environ.get("AZURE_STORAGE_CONNECTION_STRING"):
+        return "connection-string"
+    if os.environ.get("TABLE_ENDPOINT"):
+        return "managed-identity"
+    return "memory"
 
 
 def store_from_env():
-    conn = os.environ.get("AZURE_STORAGE_CONNECTION_STRING")
-    endpoint = os.environ.get("AZURE_TABLES_ENDPOINT")
-    if not conn and not endpoint:
-        log.warning("No Azure Table settings found: using in-memory storage (lost on restart)")
+    mode = storage_mode()
+    if mode == "memory":
+        log.warning("No TABLE_ENDPOINT or connection string: using in-memory storage (lost on restart)")
         return MemoryStore()
 
     from azure.data.tables import TableServiceClient
 
-    if conn:
-        service = TableServiceClient.from_connection_string(conn)
+    table_name = os.environ.get("TABLE_NAME", "chargerevents")
+    if mode == "connection-string":
+        service = TableServiceClient.from_connection_string(os.environ["AZURE_STORAGE_CONNECTION_STRING"])
     else:
         from azure.identity import DefaultAzureCredential
 
-        service = TableServiceClient(endpoint=endpoint, credential=DefaultAzureCredential())
-    return TableStore(service)
+        service = TableServiceClient(endpoint=os.environ["TABLE_ENDPOINT"], credential=DefaultAzureCredential())
+    log.info("Using Azure Table '%s' (%s)", table_name, mode)
+    return TableStore(service, table_name)

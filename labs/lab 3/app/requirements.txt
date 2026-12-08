@@ -1,4 +1,4 @@
-flask>=3.0
-gunicorn>=22.0
-azure-data-tables>=12.5
-azure-identity>=1.17
+flask>=3.1,<4
+azure-data-tables>=12.7,<13
+azure-identity>=1.27,<2
+gunicorn>=23

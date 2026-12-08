@@ -9,11 +9,11 @@ from pathlib import Path
 import pytest
 from werkzeug.serving import make_server
 
-from app import create_app
-from app.store import MemoryStore
+from chargers_api import create_app
+from chargers_api.store import MemoryStore
 from simulator import CHARGER_ORDER, HttpApi, Simulator
 
-LAB3 = Path(__file__).resolve().parent.parent
+APP_DIR = Path(__file__).resolve().parent.parent / "app"
 
 
 @pytest.fixture
@@ -101,7 +101,7 @@ def run_main(env_value, server_url):
         env["SIMULATOR_ENABLED"] = env_value
     return subprocess.run(
         [sys.executable, "-m", "simulator", "--api-base-url", server_url, "--interval", "0.2"],
-        cwd=LAB3, env=env, capture_output=True, text=True, timeout=1.5,
+        cwd=APP_DIR, env=env, capture_output=True, text=True, timeout=1.5,
     )
 
 

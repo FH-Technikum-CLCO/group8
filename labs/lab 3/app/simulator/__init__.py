@@ -11,7 +11,7 @@ import time
 import urllib.error
 import urllib.request
 
-from app.chargers import AVAILABLE, CHARGERS, CHARGING
+from chargers_api.chargers import AVAILABLE, CHARGERS, CHARGING
 
 log = logging.getLogger("simulator")
 

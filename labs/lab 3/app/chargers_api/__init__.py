@@ -5,7 +5,7 @@ Routes (the agreed contract):
   POST /api/chargers/<id>/status        -> {"status": "Available" | "Charging" | "Faulted"}
   GET  /api/simulator                   -> {"paused": bool}
   POST /api/simulator                   -> {"paused": bool}   (pause / resume the simulator)
-  GET  /healthz                         -> "ok"
+  GET  /health                          -> {"status": "ok", ...}   (deploy smoke test)
 """
 
 import logging
@@ -15,7 +15,7 @@ import threading
 from flask import Flask, jsonify, request
 
 from .chargers import CHARGERS, STATUSES
-from .store import store_from_env, utc_now
+from .store import storage_mode, store_from_env, utc_now
 
 HISTORY_LIMIT = int(os.environ.get("HISTORY_LIMIT", "10"))
 PAUSED_SETTING = "simulator_paused"
@@ -97,8 +97,19 @@ def create_app(store=None):
         app.logger.info("Simulator %s", "paused" if body["paused"] else "resumed")
         return jsonify({"paused": body["paused"]})
 
-    @app.get("/healthz")
+    @app.get("/")
+    def index():
+        return "Campus EV Charger API - see /api/chargers"
+
+    @app.get("/health")
     def health():
-        return "ok"
+        # Used by the deploy workflow's smoke test. Shows which storage settings arrived
+        # from Terraform (no secrets).
+        return jsonify(
+            status="ok",
+            table_endpoint=os.environ.get("TABLE_ENDPOINT"),
+            table_name=os.environ.get("TABLE_NAME"),
+            auth=storage_mode(),
+        )
 
     return app
